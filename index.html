@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant - Bảo Duy & Minh Trí</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Google: Quicksand & Plus Jakarta Sans & JetBrains Mono cho giao diện dễ thương, hiện đại -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Tải Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tải Marked.js để render Markdown (Code blocks, bảng, danh sách...) mượt mà -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        cute: ['"Quicksand"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        cream: '#FAF9F6',
+                        pastelMint: '#E8F6F3',
+                        pastelMintDark: '#48B89F',
+                        pastelPink: '#FDF0F5',
+                        pastelPinkDark: '#E87A9F',
+                        pastelLavender: '#F2EFFB',
+                        pastelLavenderDark: '#8B74D6',
+                        softSlate: '#334155',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(139, 116, 214, 0.08)',
+                        'cute': '0 8px 20px -4px rgba(72, 184, 159, 0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tối ưu hiệu năng mượt mà, không lag */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #FAF9F6;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(232, 246, 243, 0.8) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(253, 240, 245, 0.8) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(242, 239, 251, 0.8) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #334155;
+        }
+
+        /* Thanh cuộn tinh tế, nhẹ nhàng */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* Hiệu ứng xuất hiện nhẹ nhàng */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .msg-animate {
+            animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Định dạng nội dung Markdown trong tin nhắn AI */
+        .markdown-body p {
+            margin-bottom: 0.65rem;
+            line-height: 1.65;
+        }
+        .markdown-body p:last-child {
+            margin-bottom: 0;
+        }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            color: #1E293B;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .markdown-body h1 { font-size: 1.25rem; }
+        .markdown-body h2 { font-size: 1.125rem; }
+        .markdown-body h3 { font-size: 1rem; }
+        .markdown-body ul {
+            list-style-type: disc;
+            padding-left: 1.35rem;
+            margin-bottom: 0.65rem;
+        }
+        .markdown-body ol {
+            list-style-type: decimal;
+            padding-left: 1.35rem;
+            margin-bottom: 0.65rem;
+        }
+        .markdown-body li {
+            margin-bottom: 0.25rem;
+            line-height: 1.6;
+        }
+        .markdown-body strong {
+            color: #0F172A;
+            font-weight: 600;
+        }
+        .markdown-body code:not(pre code) {
+            background-color: #F1F5F9;
+            color: #D946EF;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.4rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body pre {
+            background-color: #1E293B;
+            color: #F8FAFC;
+            padding: 0.9rem 1rem;
+            border-radius: 0.85rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+            position: relative;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .markdown-body blockquote {
+            border-left: 3px solid #8B74D6;
+            background-color: #F8FAFC;
+            padding: 0.5rem 0.9rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+            color: #475569;
+            margin: 0.65rem 0;
+        }
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.75rem 0;
+            font-size: 0.9rem;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .markdown-body th, .markdown-body td {
+            border: 1px solid #E2E8F0;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+        }
+        .markdown-body th {
+            background-color: #F1F5F9;
+            font-weight: 600;
+        }
+
+        /* Hiệu ứng chấm nhảy khi AI đang suy nghĩ */
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #8B74D6;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-pastelLavender selection:text-pastelLavenderDark">
+
+    <!-- ==================== 1. POPUP CHÀO MỪNG & BẢN QUYỀN ==================== -->
+    <div id="welcomeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm transition-opacity duration-300">
+        <div class="bg-white/95 backdrop-blur-md w-full max-w-lg rounded-3xl shadow-2xl border border-white p-6 sm:p-8 relative overflow-hidden msg-animate">
+            <!-- Trang trí góc pastel nhẹ -->
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-pastelPink rounded-full opacity-70 pointer-events-none"></div>
+            <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-pastelMint rounded-full opacity-70 pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <!-- Header Icon dễ thương -->
+                <div class="flex flex-col items-center text-center mb-5">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-pastelMint via-pastelLavender to-pastelPink flex items-center justify-center shadow-cute mb-3 animate-float border border-white">
+                        <span class="text-3xl">✨🤖</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pastelLavender text-pastelLavenderDark mb-2">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Phiên bản AI Thế Hệ Mới
+                    </span>
+                    <h2 class="font-cute text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+                        Bảo Duy và Minh Trí chúc bạn sử dụng AI của chúng tôi vui vẻ! 🌸
+                    </h2>
+                </div>
+
+                <!-- Bố cục chia 2 thẻ thông tin đẹp mắt -->
+                <div class="space-y-3 mb-5">
+                    <!-- Thẻ 1: Mua IP Key -->
+                    <div class="p-4 rounded-2xl bg-gradient-to-r from-pastelPink/80 to-rose-50/70 border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-rose-500 shadow-sm shrink-0 mt-0.5">
+                                <i data-lucide="key-round" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-rose-500 mb-0.5">Kích hoạt bản quyền VIP</p>
+                                <p class="text-sm font-medium text-slate-700">
+                                    Mua IP Key liên hệ Zép lào (Zalo): <strong class="text-slate-900 font-bold text-base">0979486810</strong>
+                                </p>
+                                <p class="text-xs text-slate-500 mt-0.5">Thời hạn sử dụng: <strong>6 tiếng / 1 IP Key</strong></p>
+                            </div>
+                        </div>
+                        <button onclick="copyZaloNumber()" id="copyZaloBtn" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-all shadow-sm active:scale-95">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy SĐT</span>
+                        </button>
+                    </div>
+
+                    <!-- Thẻ 2: Lấy IP Key miễn phí trên Google -->
+                    <div class="p-4 rounded-2xl bg-gradient-to-r from-pastelMint/80 to-teal-50/70 border border-teal-100 flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-teal-600 shadow-sm shrink-0 mt-0.5">
+                            <i data-lucide="search" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 mb-0.5">Trải nghiệm miễn phí</p>
+                            <p class="text-sm text-slate-700 leading-relaxed">
+                                Nếu các bạn không muốn mua IP Key thì các bạn có thể lên <strong>Google</strong> lấy IP Key miễn phí để kích hoạt nhé!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tùy chọn không hiển thị trong ngày hôm nay & Nút đóng -->
+                <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none group">
+                        <input type="checkbox" id="dontShowTodayCheckbox" class="w-4 h-4 rounded-md border-slate-300 text-pastelLavenderDark focus:ring-pastelLavenderDark cursor-pointer">
+                        <span class="text-xs sm:text-sm text-slate-600 group-hover:text-slate-800 transition-colors">
+                            Không hiển thị thông báo này trong ngày hôm nay
+                        </span>
+                    </label>
+
+                    <button onclick="closeWelcomeModal()" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-gradient-to-r from-pastelLavenderDark to-indigo-500 hover:opacity-95 text-white font-cute font-bold text-sm shadow-md shadow-indigo-200 transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <span>Bắt đầu ngay</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. MODAL NHẬP & QUẢN LÝ IP KEY (6 TIẾNG) ==================== -->
+    <div id="ipKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 p-6 relative msg-animate">
+            <button onclick="toggleIpKeyModal(false)" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-pastelLavender flex items-center justify-center text-pastelLavenderDark">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-cute text-lg font-bold text-slate-800">Kích Hoạt IP Key</h3>
+                    <p class="text-xs text-slate-500">Mỗi IP Key có thời hạn sử dụng <strong>6 tiếng</strong></p>
+                </div>
+            </div>
+
+            <!-- Trạng thái Key hiện tại -->
+            <div id="modalKeyStatusBox" class="mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                <!-- Cập nhật động bằng JS -->
+            </div>
+
+            <!-- Form nhập IP Key -->
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nhập mã IP Key của bạn:</label>
+                    <div class="relative">
+                        <input type="text" id="ipKeyInput" placeholder="VD: BDMT-VIP-2026 hoặc AIzaSy..." 
+                            class="w-full pl-4 pr-10 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-pastelLavenderDark focus:ring-2 focus:ring-pastelLavender outline-none text-sm font-mono transition-all">
+                        <button onclick="pasteIpKey()" title="Dán mã" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                            <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Gợi ý mã dùng thử nhanh cho người dùng test -->
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                    <span>Key trải nghiệm nhanh:</span>
+                    <button type="button" onclick="fillSampleKey('BDMT-FREE-6H')" class="px-2 py-0.5 rounded-lg bg-pastelMint text-teal-700 font-mono font-medium hover:opacity-80 transition">BDMT-FREE-6H</button>
+                    <button type="button" onclick="fillSampleKey('VIP-BAODUY-MINHTRI')" class="px-2 py-0.5 rounded-lg bg-pastelPink text-rose-700 font-mono font-medium hover:opacity-80 transition">VIP-BAODUY-MINHTRI</button>
+                </div>
+
+                <button onclick="activateIpKey()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pastelMintDark to-teal-500 hover:opacity-95 text-white font-cute font-bold text-sm shadow-cute transition-all active:scale-98 flex items-center justify-center gap-2">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span>Kích Hoạt Ngay (6 Tiếng)</span>
+                </button>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-500 space-y-1">
+                <p>Chưa có key? Liên hệ Zép lào: <strong class="text-rose-500 cursor-pointer hover:underline" onclick="copyZaloNumber()">0979486810</strong></p>
+                <p>Hoặc tìm kiếm IP Key miễn phí trên <a href="https://www.google.com/search?q=lấy+IP+Key+AI+miễn+phí" target="_blank" class="text-teal-600 font-medium hover:underline">Google</a>.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST THÔNG BÁO NHẸ NHÀNG ==================== -->
+    <div id="toastContainer" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <!-- ==================== 3. THANH HEADER ==================== -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-3 sm:px-6 py-2.5">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Logo & Tên AI -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pastelMint via-pastelLavender to-pastelPink flex items-center justify-center shadow-sm border border-white">
+                    <span class="text-xl">🐰</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-cute font-bold text-base sm:text-lg text-slate-800 tracking-tight">Mochi AI</h1>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-pastelMint text-teal-700">PRO</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Bản quyền: Bảo Duy & Minh Trí</p>
+                </div>
+            </div>
+
+            <!-- Khu vực Đồng hồ đếm ngược 6 tiếng & Nút nhập IP Key -->
+            <div class="flex items-center gap-2">
+                <!-- Hiển thị trạng thái thời gian IP Key -->
+                <div id="timerBadge" onclick="toggleIpKeyModal(true)" class="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/60 transition-all">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-medium text-slate-400 leading-none">Thời hạn IP Key</span>
+                        <span id="countdownDisplay" class="font-mono text-xs sm:text-sm font-bold text-slate-700 leading-tight mt-0.5">Chưa kích hoạt</span>
+                    </div>
+                </div>
+
+                <!-- Nút mở modal nhập IP Key -->
+                <button onclick="toggleIpKeyModal(true)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-pastelLavender hover:bg-pastelLavenderDark text-pastelLavenderDark hover:text-white font-cute font-bold text-xs sm:text-sm transition-all shadow-sm active:scale-95">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                    <span class="hidden xs:inline">Nhập Key</span>
+                </button>
+
+                <!-- Nút xem lại thông báo bản quyền -->
+                <button onclick="openWelcomeModalForce()" title="Thông tin bản quyền & Liên hệ" class="p-2 rounded-2xl bg-pastelPink/70 hover:bg-pastelPink text-rose-500 transition-all active:scale-95">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Nút xóa đoạn chat -->
+                <button onclick="clearChat()" title="Làm mới cuộc trò chuyện" class="p-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition-all active:scale-95">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 4. THANH CHỌN CHẾ ĐỘ (5 CHẾ ĐỘ CHUYÊN BIỆT) ==================== -->
+    <div class="bg-white/50 backdrop-blur-sm border-b border-slate-200/50 py-2.5 px-3 sm:px-6">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="modeSelector">
+                <button onclick="setMode('chat')" data-mode="chat" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>💬</span> Trò chuyện tự do
+                </button>
+                <button onclick="setMode('study')" data-mode="study" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>📚</span> Học tập
+                </button>
+                <button onclick="setMode('coding')" data-mode="coding" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>💻</span> Lập trình
+                </button>
+                <button onclick="setMode('writing')" data-mode="writing" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>✍️</span> Viết văn
+                </button>
+                <button onclick="setMode('slides')" data-mode="slides" class="mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all">
+                    <span>📊</span> Tạo Slide
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 5. KHU VỰC HIỂN THỊ CHAT CHÍNH ==================== -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 flex flex-col overflow-hidden">
+        
+        <!-- Banner cảnh báo nếu chưa nhập IP Key hoặc đã hết 6 tiếng -->
+        <div id="expiredBanner" class="hidden mb-4 p-4 rounded-3xl bg-gradient-to-r from-rose-50 to-pastelPink border border-rose-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3 text-center sm:text-left">
+                <div class="w-10 h-10 rounded-2xl bg-white flex items-center justify-center text-rose-500 shrink-0 shadow-sm">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="font-cute font-bold text-sm text-rose-700">Yêu cầu kích hoạt IP Key để trò chuyện</h4>
+                    <p class="text-xs text-rose-600/90 mt-0.5">Mỗi IP Key dùng được <strong>6 tiếng</strong>. Liên hệ Zép lào <strong>0979486810</strong> hoặc lấy key miễn phí trên Google.</p>
+                </div>
+            </div>
+            <button onclick="toggleIpKeyModal(true)" class="shrink-0 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-cute font-bold text-xs shadow-sm transition active:scale-95">
+                Nhập IP Key ngay
+            </button>
+        </div>
+
+        <!-- Danh sách tin nhắn -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto space-y-4 pr-1 pb-4">
+            <!-- Tin nhắn chào mừng ban đầu của AI sẽ được render tự động -->
+        </div>
+
+        <!-- Gợi ý câu hỏi nhanh (Quick Prompts) thay đổi theo từng chế độ -->
+        <div class="mt-2 mb-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mb-1.5 px-1">
+                <i data-lucide="sparkles" class="w-3 h-3 text-pastelLavenderDark"></i>
+                <span>Gợi ý hỏi nhanh cho chế độ <strong id="currentModeLabel" class="text-slate-600">Trò chuyện tự do</strong>:</span>
+            </div>
+            <div id="quickPromptsContainer" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- Render động bằng JS -->
+            </div>
+        </div>
+
+        <!-- Thanh nhập liệu gửi tin nhắn -->
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-soft border border-slate-200/80 p-2 flex items-end gap-2 transition-all focus-within:border-pastelLavenderDark focus-within:ring-4 focus-within:ring-pastelLavender/50">
+            <textarea id="userInput" rows="1" placeholder="Hỏi Mochi AI bất cứ điều gì bạn muốn..." 
+                class="flex-1 max-h-36 bg-transparent border-0 focus:ring-0 outline-none resize-none py-2.5 px-3 text-sm text-slate-700 placeholder:text-slate-400 leading-relaxed"></textarea>
+            
+            <button id="sendBtn" onclick="handleSendMessage()" class="shrink-0 w-10 h-10 rounded-2xl bg-gradient-to-tr from-pastelLavenderDark to-indigo-500 hover:opacity-95 disabled:opacity-40 text-white flex items-center justify-center shadow-md shadow-indigo-200/60 transition-all active:scale-90">
+                <i data-lucide="send-horizontal" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Footer bản quyền tinh tế -->
+        <footer class="mt-2.5 text-center">
+            <p class="text-[11px] text-slate-400 font-medium">
+                © Bản quyền thuộc về <span class="text-slate-600 font-semibold">Bảo Duy & Minh Trí</span> • Hỗ trợ Zép lào: <span class="text-rose-500 font-semibold cursor-pointer hover:underline" onclick="copyZaloNumber()">0979486810</span>
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        // ==================== CẤU HÌNH & BIẾN TOÀN CỤC ====================
+        const SIX_HOURS_MS = 6 * 60 * 60 * 1000; // 6 tiếng = 21,600,000 ms
+        const STORAGE_KEYS = {
+            HIDE_WELCOME_DATE: 'bdmt_hide_welcome_date',
+            ACTIVE_IP_KEY: 'bdmt_active_ip_key',
+            KEY_EXPIRE_TIME: 'bdmt_key_expire_time',
+            CUSTOM_GEMINI_KEY: 'bdmt_custom_gemini_key'
+        };
+
+        let currentMode = 'chat';
+        let isGenerating = false;
+        let chatHistory = [];
+        let countdownInterval = null;
+
+        // Cấu hình chi tiết 5 chế độ
+        const MODES_CONFIG = {
+            chat: {
+                name: 'Trò chuyện tự do',
+                icon: '💬',
+                colorClass: 'bg-pastelLavender text-pastelLavenderDark border-purple-200',
+                systemPrompt: 'Bạn là Mochi AI - trợ lý ảo siêu dễ thương, thông minh, thân thiện được phát triển bởi Bảo Duy và Minh Trí. Hãy trả lời mọi câu hỏi của người dùng một cách tự nhiên, nhiệt tình, chính xác, dễ hiểu và trình bày đẹp mắt bằng tiếng Việt.',
+                welcomeMsg: 'Chào bạn nhỏ! Mình là **Mochi AI** của **Bảo Duy & Minh Trí** đây 🌸 Bạn muốn hỏi gì cứ nhắn cho mình nhé, hỏi gì mình cũng trả lời hết nè!',
+                prompts: [
+                    'Hôm nay nên ăn gì vừa ngon vừa rẻ?',
+                    'Kể cho mình một câu chuyện cười ngắn dễ thương',
+                    'Mẹo giúp ngủ ngon và bớt căng thẳng?',
+                    'Gợi ý 5 bộ phim hay để cày cuối tuần'
+                ]
+            },
+            study: {
+                name: 'Học tập',
+                icon: '📚',
+                colorClass: 'bg-pastelMint text-teal-700 border-teal-200',
+                systemPrompt: 'Bạn là gia sư AI thông minh của Bảo Duy và Minh Trí. Hãy giải bài tập từng bước rõ ràng, giải thích các khái niệm khó một cách trực quan, dễ hiểu nhất cho học sinh/sinh viên, kèm ví dụ minh họa và tóm tắt ý chính cuối bài.',
+                welcomeMsg: 'Chào mừng bạn đến với góc **Học Tập** 📚! Gửi đề bài tập, công thức khó hiểu hoặc bài học cần tóm tắt vào đây, mình sẽ giải chi tiết từng bước cho bạn nha!',
+                prompts: [
+                    'Giải thích định lý Pytago một cách dễ hiểu nhất',
+                    'Tóm tắt các sự kiện chính của Chiến thắng Điện Biên Phủ',
+                    'Cách phân biệt thì Hiện tại hoàn thành và Quá khứ đơn',
+                    'Lập thời gian biểu ôn thi hiệu quả trong 1 tuần'
+                ]
+            },
+            coding: {
+                name: 'Lập trình',
+                icon: '💻',
+                colorClass: 'bg-sky-100 text-sky-700 border-sky-200',
+                systemPrompt: 'Bạn là chuyên gia lập trình AI (Senior Developer) của Bảo Duy và Minh Trí. Hãy viết code sạch, tối ưu, có comment giải thích rõ ràng bằng tiếng Việt, hỗ trợ debug lỗi chính xác và giải thích thuật toán dễ hiểu. Luôn đặt code trong markdown code blocks.',
+                welcomeMsg: 'Chế độ **Lập Trình** đã sẵn sàng 💻! Bạn cần viết code web, Python, C++, JavaScript hay sửa lỗi bug nào thì dán vào đây nhé!',
+                prompts: [
+                    'Viết code Python kiểm tra số nguyên tố tối ưu',
+                    'Tạo giao diện nút bấm hiệu ứng kính mờ bằng HTML/CSS',
+                    'Giải thích thuật toán sắp xếp nổi bọt (Bubble Sort)',
+                    'Cách gọi API bằng Fetch trong JavaScript'
+                ]
+            },
+            writing: {
+                name: 'Viết văn',
+                icon: '✍️',
+                colorClass: 'bg-pastelPink text-rose-700 border-rose-200',
+                systemPrompt: 'Bạn là trợ lý sáng tạo nội dung & viết văn xuất sắc của Bảo Duy và Minh Trí. Hãy viết văn mượt mà, giàu cảm xúc, dùng từ tinh tế, đúng ngữ cảnh (bài văn nghị luận, miêu tả, thư từ, email chuyên nghiệp, caption mạng xã hội...).',
+                welcomeMsg: 'Chào nhà văn tương lai ✍️! Bạn cần viết bài luận, viết thư, làm thơ hay sáng tạo caption thu hút? Hãy nói chủ đề cho mình biết nhé!',
+                prompts: [
+                    'Viết đoạn văn nghị luận về lòng biết ơn (200 chữ)',
+                    'Viết email xin nghỉ phép lịch sự, chuyên nghiệp',
+                    'Viết 5 caption đăng ảnh bầu trời chiều hoàng hôn cực chill',
+                    'Viết bài phát biểu cảm nghĩ ngắn nhân ngày 20/11'
+                ]
+            },
+            slides: {
+                name: 'Tạo Slide',
+                icon: '📊',
+                colorClass: 'bg-amber-100 text-amber-700 border-amber-200',
+                systemPrompt: 'Bạn là chuyên gia thiết kế nội dung thuyết trình của Bảo Duy và Minh Trí. Khi người dùng yêu cầu tạo slide, hãy trình bày cấu trúc rõ ràng theo từng Slide (Slide 1: Trang bìa, Slide 2, Slide 3... đến Slide kết luận). Mỗi slide gồm: Tiêu đề nổi bật, Các gạch đầu dòng nội dung súc tích, và Gợi ý hình ảnh/bố cục minh họa.',
+                welcomeMsg: 'Chế độ **Tạo Slide Thuyết Trình** đã bật 📊! Bạn chỉ cần nhập chủ đề và số lượng slide mong muốn, mình sẽ lên dàn ý và nội dung chi tiết từng trang cho bạn!',
+                prompts: [
+                    'Tạo dàn ý 6 slide thuyết trình về Bảo vệ môi trường',
+                    'Làm nội dung 7 slide giới thiệu về Trí tuệ nhân tạo (AI)',
+                    'Tạo 5 slide thuyết trình kỹ năng quản lý thời gian cho sinh viên',
+                    'Thiết kế nội dung 6 slide quảng bá du lịch Việt Nam'
+                ]
+            }
+        };
+
+        // ==================== KHỞI TẠO KHI TẢI TRANG ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            checkWelcomePopup();
+            initIpKeySystem();
+            setMode('chat', false);
+            setupTextareaAutoResize();
+        });
+
+        // ==================== 1. XỬ LÝ POPUP CHÀO MỪNG & BẢN QUYỀN ====================
+        function getTodayString() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function checkWelcomePopup() {
+            const hiddenDate = localStorage.getItem(STORAGE_KEYS.HIDE_WELCOME_DATE);
+            const today = getTodayString();
+            if (hiddenDate !== today) {
+                const modal = document.getElementById('welcomeModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function openWelcomeModalForce() {
+            const modal = document.getElementById('welcomeModal');
+            const hiddenDate = localStorage.getItem(STORAGE_KEYS.HIDE_WELCOME_DATE);
+            document.getElementById('dontShowTodayCheckbox').checked = (hiddenDate === getTodayString());
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWelcomeModal() {
+            const isChecked = document.getElementById('dontShowTodayCheckbox').checked;
+            if (isChecked) {
+                localStorage.setItem(STORAGE_KEYS.HIDE_WELCOME_DATE, getTodayString());
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.HIDE_WELCOME_DATE);
+            }
+            const modal = document.getElementById('welcomeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyZaloNumber() {
+            const phone = '0979486810';
+            const tempInput = document.createElement('input');
+            tempInput.value = phone;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast('Đã copy số Zép lào: 0979486810 📋');
+        }
+
+        // ==================== 2. HỆ THỐNG IP KEY & ĐẾM NGƯỢC 6 TIẾNG ====================
+        function initIpKeySystem() {
+            updateCountdownUI();
+            if (countdownInterval) clearInterval(countdownInterval);
+            countdownInterval = setInterval(updateCountdownUI, 1000);
+        }
+
+        function isIpKeyValid() {
+            const expireTime = parseInt(localStorage.getItem(STORAGE_KEYS.KEY_EXPIRE_TIME) || '0', 10);
+            return expireTime > Date.now();
+        }
+
+        function updateCountdownUI() {
+            const expireTime = parseInt(localStorage.getItem(STORAGE_KEYS.KEY_EXPIRE_TIME) || '0', 10);
+            const activeKey = localStorage.getItem(STORAGE_KEYS.ACTIVE_IP_KEY) || '';
+            const now = Date.now();
+            const remaining = expireTime - now;
+
+            const countdownEl = document.getElementById('countdownDisplay');
+            const statusDot = document.getElementById('statusDot');
+            const expiredBanner = document.getElementById('expiredBanner');
+            const userInput = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+
+            if (remaining > 0 && activeKey) {
+                // Tính Giờ : Phút : Giây
+                const hours = Math.floor(remaining / (1000 * 60 * 60));
+                const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+                const formatted = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                countdownEl.textContent = formatted;
+                countdownEl.classList.remove('text-rose-500');
+                countdownEl.classList.add('text-teal-700');
+
+                statusDot.classList.remove('bg-rose-400');
+                statusDot.classList.add('bg-emerald-500', 'animate-pulse');
+
+                expiredBanner.classList.add('hidden');
+                userInput.disabled = false;
+                userInput.placeholder = `Hỏi Mochi AI (${MODES_CONFIG[currentMode].name})...`;
+                sendBtn.disabled = isGenerating;
+            } else {
+                // Hết hạn hoặc chưa nhập key
+                countdownEl.textContent = expireTime > 0 ? 'Đã hết hạn 6h' : 'Chưa nhập Key';
+                countdownEl.classList.remove('text-teal-700');
+                countdownEl.classList.add('text-rose-500');
+
+                statusDot.classList.remove('bg-emerald-500', 'animate-pulse');
+                statusDot.classList.add('bg-rose-400');
+
+                expiredBanner.classList.remove('hidden');
+                userInput.disabled = true;
+                userInput.placeholder = 'Vui lòng nhập IP Key để mở khóa trò chuyện...';
+                sendBtn.disabled = true;
+            }
+        }
+
+        function toggleIpKeyModal(show) {
+            const modal = document.getElementById('ipKeyModal');
+            if (show) {
+                updateModalKeyStatus();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function updateModalKeyStatus() {
+            const box = document.getElementById('modalKeyStatusBox');
+            const activeKey = localStorage.getItem(STORAGE_KEYS.ACTIVE_IP_KEY);
+            const expireTime = parseInt(localStorage.getItem(STORAGE_KEYS.KEY_EXPIRE_TIME) || '0', 10);
+
+            if (activeKey && expireTime > Date.now()) {
+                const expireDate = new Date(expireTime);
+                const timeStr = expireDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                const maskedKey = activeKey.length > 8 
+                    ? activeKey.slice(0, 4) + '••••' + activeKey.slice(-4) 
+                    : activeKey;
+                box.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-teal-700 font-semibold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đang hoạt động
+                        </span>
+                        <span class="font-mono text-slate-600 font-semibold">${maskedKey}</span>
+                    </div>
+                    <p class="text-slate-500 mt-1">Hết hạn vào lúc: <strong>${timeStr}</strong> (Tối đa 6 tiếng/IP Key)</p>
+                `;
+            } else {
+                box.innerHTML = `
+                    <div class="flex items-center gap-2 text-rose-600 font-medium">
+                        <span>🔒 Chưa có IP Key hoạt động hoặc đã hết thời hạn 6 tiếng.</span>
+                    </div>
+                `;
+            }
+        }
+
+        function fillSampleKey(key) {
+            document.getElementById('ipKeyInput').value = key;
+        }
+
+        async function pasteIpKey() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) document.getElementById('ipKeyInput').value = text.trim();
+            } catch (e) {
+                showToast('Hãy nhấn Ctrl+V (hoặc dán thủ công) vào ô nhập nhé!');
+            }
+        }
+
+        function activateIpKey() {
+            const rawKey = document.getElementById('ipKeyInput').value.trim();
+            if (!rawKey || rawKey.length < 4) {
+                showToast('Vui lòng nhập mã IP Key hợp lệ (ít nhất 4 ký tự) ⚠️');
+                return;
+            }
+
+            // Nếu người dùng nhập Gemini API Key thật (bắt đầu bằng AIza), lưu lại để ưu tiên gọi trực tiếp nếu cần
+            if (rawKey.startsWith('AIza')) {
+                localStorage.setItem(STORAGE_KEYS.CUSTOM_GEMINI_KEY, rawKey);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.CUSTOM_GEMINI_KEY);
+            }
+
+            // Kích hoạt thời hạn đúng 6 tiếng kể từ thời điểm nhập
+            const expireAt = Date.now() + SIX_HOURS_MS;
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_IP_KEY, rawKey);
+            localStorage.setItem(STORAGE_KEYS.KEY_EXPIRE_TIME, expireAt.toString());
+
+            document.getElementById('ipKeyInput').value = '';
+            updateCountdownUI();
+            toggleIpKeyModal(false);
+            showToast('Kích hoạt IP Key thành công! Bạn có 6 tiếng sử dụng AI 🎉');
+        }
+
+        // ==================== 3. QUẢN LÝ CHẾ ĐỘ & QUICK PROMPTS ====================
+        function setMode(modeKey, announce = true) {
+            if (!MODES_CONFIG[modeKey]) return;
+            currentMode = modeKey;
+            const config = MODES_CONFIG[modeKey];
+
+            // Cập nhật giao diện các nút Mode
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-mode') === modeKey;
+                btn.className = `mode-btn shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-cute font-bold transition-all border ${
+                    isSelected 
+                        ? `${config.colorClass} shadow-sm scale-[1.02]` 
+                        : 'bg-white/80 hover:bg-white text-slate-600 border-slate-200/70'
+                }`;
+            });
+
+            document.getElementById('currentModeLabel').textContent = config.name;
+            if (isIpKeyValid()) {
+                document.getElementById('userInput').placeholder = `Hỏi Mochi AI (${config.name})...`;
+            }
+
+            // Render Quick Prompts tương ứng
+            const promptsContainer = document.getElementById('quickPromptsContainer');
+            promptsContainer.innerHTML = config.prompts.map(prompt => `
+                <button onclick="useQuickPrompt('${prompt.replace(/'/g, "\\'")}')" 
+                    class="shrink-0 px-3 py-1.5 rounded-xl bg-white/90 hover:bg-pastelLavender/70 border border-slate-200/80 hover:border-purple-200 text-xs text-slate-600 hover:text-pastelLavenderDark transition-all shadow-2xs">
+                    ${prompt}
+                </button>
+            `).join('');
+
+            // Nếu chưa có tin nhắn hoặc chuyển chế độ mới, thêm tin nhắn chào chế độ
+            if (chatHistory.length === 0 || announce) {
+                appendMessage('ai', config.welcomeMsg);
+            }
+        }
+
+        function useQuickPrompt(text) {
+            if (!isIpKeyValid()) {
+                toggleIpKeyModal(true);
+                showToast('Vui lòng nhập IP Key trước khi hỏi AI nhé! 🔑');
+                return;
+            }
+            const input = document.getElementById('userInput');
+            input.value = text;
+            handleSendMessage();
+        }
+
+        function clearChat() {
+            chatHistory = [];
+            document.getElementById('chatContainer').innerHTML = '';
+            appendMessage('ai', MODES_CONFIG[currentMode].welcomeMsg);
+            showToast('Đã làm mới cuộc trò chuyện ✨');
+        }
+
+        // ==================== 4. GIAO DIỆN TIN NHẮN & GỌI GEMINI AI ====================
+        function appendMessage(sender, text, isLoading = false) {
+            const container = document.getElementById('chatContainer');
+            const msgId = 'msg-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+
+            const wrapper = document.createElement('div');
+            wrapper.id = msgId;
+            wrapper.className = `flex items-start gap-2.5 sm:gap-3 msg-animate ${sender === 'user' ? 'flex-row-reverse' : ''}`;
+
+            // Avatar
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 sm:w-9 sm:h-9 rounded-2xl flex items-center justify-center shrink-0 shadow-sm border border-white text-base ${
+                sender === 'user' 
+                    ? 'bg-gradient-to-tr from-pastelPink to-rose-100' 
+                    : 'bg-gradient-to-tr from-pastelMint to-pastelLavender'
+            }`;
+            avatar.textContent = sender === 'user' ? '🧸' : '🐰';
+
+            // Bong bóng tin nhắn
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[85%] sm:max-w-[78%] rounded-3xl px-4 py-3 text-sm shadow-sm ${
+                sender === 'user'
+                    ? 'bg-gradient-to-r from-pastelLavenderDark to-indigo-500 text-white rounded-tr-md'
+                    : 'bg-white/95 border border-slate-100 text-slate-700 rounded-tl-md markdown-body'
+            }`;
+
+            if (isLoading) {
+                bubble.innerHTML = `
+                    <div class="flex items-center gap-1.5 py-1 px-1">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <span class="text-xs text-slate-400 ml-1.5 font-medium">Mochi đang suy nghĩ...</span>
+                    </div>
+                `;
+            } else if (sender === 'user') {
+                bubble.textContent = text;
+            } else {
+                bubble.innerHTML = renderMarkdownWithCopy(text);
+            }
+
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(bubble);
+            container.appendChild(wrapper);
+            scrollToBottom();
+            return msgId;
+        }
+
+        function renderMarkdownWithCopy(markdownText) {
+            // Cấu hình marked an toàn
+            const rawHtml = marked.parse(markdownText, { breaks: true });
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = rawHtml;
+
+            // Thêm nút Copy cho mọi khối code <pre>
+            tempDiv.querySelectorAll('pre').forEach((preBlock) => {
+                const codeText = preBlock.innerText;
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-slate-200 text-[11px] font-sans font-medium transition flex items-center gap-1';
+                copyBtn.innerHTML = '📋 Copy';
+                copyBtn.setAttribute('onclick', `copyCodeBlock(this)`);
+                preBlock.appendChild(copyBtn);
+            });
+
+            return tempDiv.innerHTML;
+        }
+
+        window.copyCodeBlock = function(btn) {
+            const pre = btn.parentElement;
+            const codeEl = pre.querySelector('code');
+            const text = codeEl ? codeEl.innerText : pre.innerText.replace('📋 Copy', '').trim();
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '✅ Đã chép';
+            setTimeout(() => { btn.innerHTML = originalText; }, 1800);
+        };
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        }
+
+        function setupTextareaAutoResize() {
+            const textarea = document.getElementById('userInput');
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 144) + 'px';
+            });
+            textarea.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                }
+            });
+        }
+
+        // ==================== 5. GỌI GEMINI API (CÓ EXPONENTIAL BACKOFF) ====================
+        async function handleSendMessage() {
+            if (isGenerating) return;
+
+            if (!isIpKeyValid()) {
+                toggleIpKeyModal(true);
+                showToast('IP Key chưa kích hoạt hoặc đã hết 6 tiếng! 🔑');
+                return;
+            }
+
+            const inputEl = document.getElementById('userInput');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            // Reset input
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+
+            // Hiển thị tin nhắn người dùng
+            appendMessage('user', text);
+            chatHistory.push({ role: 'user', parts: [{ text }] });
+
+            // Hiển thị trạng thái AI đang trả lời
+            isGenerating = true;
+            document.getElementById('sendBtn').disabled = true;
+            const loadingMsgId = appendMessage('ai', '', true);
+
+            try {
+                const replyText = await fetchGeminiWithRetry(chatHistory, MODES_CONFIG[currentMode].systemPrompt);
+                const loadingEl = document.getElementById(loadingMsgId);
+                if (loadingEl) {
+                    const bubble = loadingEl.querySelector('.markdown-body');
+                    bubble.innerHTML = renderMarkdownWithCopy(replyText);
+                }
+                chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+                // Giới hạn lịch sử 12 lượt gần nhất để nhẹ máy, không lag
+                if (chatHistory.length > 24) {
+                    chatHistory = chatHistory.slice(-24);
+                }
+            } catch (error) {
+                const loadingEl = document.getElementById(loadingMsgId);
+                if (loadingEl) {
+                    const bubble = loadingEl.querySelector('.markdown-body');
+                    bubble.innerHTML = `<p class="text-rose-500 font-medium">Ôi, kết nối hơi chập chờn một chút 😢 Bạn thử gửi lại câu hỏi hoặc kiểm tra IP Key nhé!</p>`;
+                }
+            } finally {
+                isGenerating = false;
+                updateCountdownUI();
+                scrollToBottom();
+            }
+        }
+
+        async function fetchGeminiWithRetry(contents, systemInstructionText) {
+            const customKey = localStorage.getItem(STORAGE_KEYS.CUSTOM_GEMINI_KEY) || "";
+            const apiKey = customKey; // Mặc định "" để môi trường Canvas tự động cấp key khi chạy
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: contents,
+                systemInstruction: {
+                    parts: [{ text: systemInstructionText }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        return text;
+                    }
+                    throw new Error('Empty response from model');
+                } catch (err) {
+                    if (attempt === delays.length) {
+                        throw err;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                }
+            }
+        }
+
+        // ==================== TIỆN ÍCH THÔNG BÁO TOAST ====================
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'px-4 py-2.5 rounded-2xl bg-slate-800/90 backdrop-blur-md text-white text-xs sm:text-sm font-medium shadow-lg msg-animate';
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
